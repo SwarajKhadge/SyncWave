@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SyncWave — Multi-Device Synchronized Audio</title>
+  <link rel="icon" type="image/png" href="./favicon.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0B1120" />
+  <style>
+    :root {
+      --bg: #0B1120;
+      --surface: #111827;
+      --surface-2: #1E293B;
+      --border: #334155;
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --accent: #3B82F6;
+      --accent-hover: #2563EB;
+      --teal: #14B8A6;
+      --amber: #F59E0B;
+      --danger: #EF4444;
+      --radius: 12px;
+      --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .app {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 20px 18px 80px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+    }
+    .pill-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .pill {
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+    }
+    .pill.live { border-color: var(--teal); color: var(--teal); }
+    .pill.host { border-color: var(--accent); color: #93C5FD; }
+    .pill.warn { border-color: var(--amber); color: #FCD34D; }
+    .pill.onair { border-color: var(--danger); color: #FCA5A5; background: #2B1117; }
+
+    .banner {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 16px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      margin-bottom: 16px;
+    }
+    .banner.info { border-left: 4px solid var(--accent); }
+    .banner.error { border-left: 4px solid var(--danger); background: #1F1218; }
+    .banner.warn { border-left: 4px solid var(--amber); background: #1E1A10; }
+    .banner h4 { margin: 0 0 4px; font-size: 14px; color: var(--text); }
+    .banner p { margin: 0; font-size: 13px; color: var(--muted); }
+    .banner .tip { margin-top: 6px; font-size: 12px; color: #CBD5E1; }
+    .banner-actions { display: flex; gap: 8px; flex-shrink: 0; align-items: center; flex-wrap: wrap; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .col-12 { grid-column: 1 / -1; }
+    .col-7 { grid-column: span 7; }
+    .col-5 { grid-column: span 5; }
+    .col-6 { grid-column: span 6; }
+    @media (max-width: 780px) {
+      .col-7, .col-5, .col-6 { grid-column: 1 / -1; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+    .panel h3 {
+      margin: 0 0 12px;
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mode-tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .mode-tabs button {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+    .mode-tabs button.active {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    input[type="text"], input[type="url"], input[type="number"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      font-family: var(--font);
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: var(--font);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    button:hover { background: #273549; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary:hover { background: var(--accent-hover); }
+    button.teal { background: #0F766E; border-color: var(--teal); color: #fff; }
+    button.teal:hover { background: #115E59; }
+    button.danger { background: #7F1D1D; border-color: var(--danger); color: #FEE2E2; }
+    button.ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+    button.sm { padding: 5px 9px; font-size: 12px; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+
+    .device-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .device-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .device-meta { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+    .meter-wrap {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--teal), var(--accent));
+      transition: width 0.06s linear;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      display: none;
+      z-index: 50;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    }
+
+    #autoplay-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 17, 32, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 20px;
+    }
+    .overlay-card {
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    #pocket-overlay {
+      position: fixed;
+      inset: 0;
+      background: #000000;
+      color: #475569;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 70;
+      text-align: center;
+      padding: 24px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <img src="./icon-192.png" alt="SyncWave" id="beat-dot" style="width:28px;height:28px;border-radius:7px;transition:transform 0.08s linear;" />
+        <span>SyncWave</span>
+      </div>
+      <div class="pill-row" id="status-pills">
+        <button class="ghost sm" id="btn-reset-tips" title="Show first-time tips again">?</button>
+      </div>
+    </header>
+
+    <div id="error-banner" class="banner error hidden"></div>
+
+    <div id="failover-banner" class="banner warn hidden">
+      <div>
+        <h4>The host lost connection</h4>
+        <p>Audio is paused safely to prevent echo. Any connected PC or phone can take over right now.</p>
+        <div class="tip">Next time: keep the host plugged in or hand off host early when battery drops below 15%.</div>
+      </div>
+      <div class="banner-actions">
+        <button class="primary sm" id="btn-claim-host">Claim Host</button>
+      </div>
+    </div>
+
+    <div id="onboarding-banner" class="banner info hidden"></div>
+
+    <!-- LOBBY VIEW -->
+    <section id="view-lobby" class="grid">
+      <div class="panel col-6 stack">
+        <h3>Start a Synced Room</h3>
+        <div>
+          <label for="input-server">Sync Server URL</label>
+          <input type="url" id="input-server" placeholder="wss://syncwave.swarajkhadge.workers.dev" />
+        </div>
+        <div>
+          <label for="input-name">Device Name</label>
+          <input type="text" id="input-name" placeholder="e.g. Living Room Laptop" maxlength="32" />
+        </div>
+        <div class="row">
+          <button class="primary" id="btn-create-room">Create Room as Host</button>
+        </div>
+      </div>
+
+      <div class="panel col-6 stack">
+        <h3>Join an Existing Room</h3>
+        <div>
+          <label for="input-room-code">4-Letter Room Code</label>
+          <input type="text" id="input-room-code" placeholder="ABCD" maxlength="8" style="text-transform:uppercase; font-family:var(--mono); letter-spacing:0.12em;" />
+        </div>
+        <div class="row">
+          <button class="primary" id="btn-join-room">Join as Synced Speaker</button>
+        </div>
+        <p style="font-size:12px; color:var(--muted); margin:0;">
+          Plays live audio from any Android 10+ or PC host (excluding DRM-locked apps), plus pre-loaded track links.
+        </p>
+      </div>
+    </section>
+
+    <!-- ACTIVE ROOM VIEW -->
+    <section id="view-room" class="grid hidden">
+      <div class="panel col-7 stack">
+        <h3>
+          <span id="room-title">Room</span>
+          <span class="row">
+            <button class="sm" id="btn-copy-link">Copy Web Link</button>
+            <button class="sm" id="btn-pocket-mode">Pocket Mode</button>
+            <button class="ghost sm" id="btn-leave-room">Leave</button>
+          </span>
+        </h3>
+
+        <div>
+          <div style="font-size:16px; font-weight:600;" id="track-title">Ready to broadcast</div>
+          <div style="font-size:12px; color:var(--muted);" id="track-status">Start live host audio or load a track link</div>
+          <div class="meter-wrap hidden" id="live-meter-wrap">
+            <div class="meter-fill" id="live-meter-fill"></div>
+          </div>
+        </div>
+
+        <!-- HOST CONTROLS (v2.0 Live Broadcast + v1.0 Track Mode) -->
+        <div id="host-controls" class="stack hidden">
+          <div class="mode-tabs">
+            <button id="tab-live" class="active">Live Host Audio (Primary)</button>
+            <button id="tab-track">Track Link Mode (Fallback)</button>
+          </div>
+
+          <!-- v2.0 Live Laptop System/Tab Broadcast -->
+          <div id="panel-live-mode" class="stack">
+            <div class="row">
+              <button class="teal" id="btn-start-live">Broadcast Laptop Audio (Live)</button>
+              <button class="danger hidden" id="btn-stop-live">Stop Live Broadcast</button>
+              <button class="sm" id="btn-chirp">0.2s Chirp</button>
+              <button class="sm ghost" id="btn-lock-room">Lock Room</button>
+            </div>
+            <label style="margin:0; display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; color:var(--text);">
+              <input type="checkbox" id="chk-dj-mute" checked />
+              Host DJ Mode (keep host speaker muted so remote devices have zero echo)
+            </label>
+          </div>
+
+          <!-- v1.0 Shared Track URL Mode -->
+          <div id="panel-track-mode" class="stack hidden">
+            <div class="row">
+              <input type="url" id="input-track-url" placeholder="Paste direct MP3 / WAV / OGG audio URL" style="flex:1;" />
+              <button id="btn-load-url">Load URL</button>
+            </div>
+            <div class="row">
+              <button class="primary" id="btn-play" disabled>Play Synced (Fade-In)</button>
+              <button id="btn-pause" disabled>Pause (Fade-Out)</button>
+            </div>
+          </div>
+
+          <!-- Shared Ear-Comfort Fade Ramps -->
+          <div class="row" style="font-size:12px; color:var(--muted);">
+            <label style="margin:0;">Fade-In (ms): <input type="number" id="input-fade-in" value="800" min="0" max="4000" step="100" style="width:76px; display:inline-block; padding:4px 6px;" /></label>
+            <label style="margin:0;">Fade-Out (ms): <input type="number" id="input-fade-out" value="600" min="0" max="4000" step="100" style="width:76px; display:inline-block; padding:4px 6px;" /></label>
+          </div>
+        </div>
+
+        <!-- LISTENER CONTROLS -->
+        <div id="listener-controls" class="stack hidden">
+          <div class="row">
+            <button id="btn-self-mute">Mute My Speaker</button>
+            <button class="sm" id="btn-self-mute-5m">Mute 5 min</button>
+          </div>
+          <div class="row">
+            <input type="text" id="input-suggest-title" placeholder="Suggest track title" style="flex:1;" />
+            <input type="url" id="input-suggest-url" placeholder="Direct audio URL" style="flex:1;" />
+            <button class="sm" id="btn-suggest-track">Suggest</button>
+          </div>
+        </div>
+
+        <!-- LOCAL CALIBRATION & BEAT PULSE -->
+        <div style="border-top:1px solid var(--border); padding-top:12px;" class="stack">
+          <div class="row" style="justify-content:space-between;">
+            <span style="font-size:13px; font-weight:600;">Speaker Delay Trim &amp; Comfort</span>
+            <span class="device-meta" id="offset-readout">0 ms</span>
+          </div>
+          <input type="range" id="slider-offset" min="0" max="250" step="5" value="0" />
+          <div class="row" style="justify-content:space-between; font-size:12px; color:var(--muted);">
+            <span>0 ms (instant)</span>
+            <label style="margin:0; display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" id="chk-beat-pulse" /> Beat visual pulse
+            </label>
+            <span>+250 ms delay</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONNECTED DEVICES & GUEST DJ QUEUE -->
+      <div class="panel col-5 stack">
+        <h3>
+          <span>Connected Devices</span>
+          <span class="device-meta" id="device-count"></span>
+        </h3>
+        <div id="device-list" class="stack"></div>
+
+        <div id="suggestions-wrap" class="hidden" style="border-top:1px solid var(--border); padding-top:12px;">
+          <h3 style="margin-bottom:8px;">Guest DJ Suggestions</h3>
+          <div id="suggestions-list" class="stack"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Hidden element used to keep Chromium pumping WebRTC MediaStream into Web Audio -->
+  <audio id="rtc-sink" muted playsinline style="display:none;"></audio>
+
+  <div id="toast"></div>
+
+  <div id="autoplay-overlay">
+    <div class="overlay-card stack">
+      <h3 style="margin:0;">Click anywhere to unlock synced audio</h3>
+      <p style="margin:0; font-size:14px; color:var(--muted);">
+        Your browser pauses audio until you interact with the page. Tap below to join the room on the exact current beat with a smooth fade-in.
+      </p>
+      <button class="primary" id="btn-unlock-audio">Unlock Sound</button>
+      <p style="margin:0; font-size:12px; color:var(--muted);">
+        Next time: allow autoplay for this site or install SyncWave as a desktop PWA from your address bar.
+      </p>
+    </div>
+  </div>
+
+  <div id="pocket-overlay">
+    <div style="font-size:14px; margin-bottom:12px;">Pocket Speaker Mode Active — Screen dimmed to save battery</div>
+    <button class="ghost sm" id="btn-exit-pocket">Tap to Wake Screen</button>
+  </div>
+
+  <script>
+    /**
+     * SyncWave v2.0 Companion Web App
+     * Preserves 100% of v1.0 + adds Live Laptop System/Tab Audio Broadcast via WebRTC Stereo Opus,
+     * Host DJ Mode echo prevention, 3-second DRM/silence watchdog, and listener DelayNode alignment.
+     */
+
+    const DEFAULT_SERVER_URL = 'wss://syncwave.swarajkhadge.workers.dev';
+    const ICE_CONFIG = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+      ],
+    };
+
+    const ONBOARDING_BANNERS = {
+      lobby: {
+        title: 'One room, any host',
+        body: 'Start a room to stream live audio from this laptop or an Android phone, or enter a 4-letter code to turn this device into a synced speaker.',
+      },
+      created: {
+        title: 'Invite phones and laptops',
+        body: 'Copy the web link or share from the phone app over WhatsApp/Telegram—laptops join right in the browser with no install required.',
+      },
+      liveTip: {
+        title: 'Remember to toggle "Share audio" ON',
+        body: 'When Chrome opens the picker, choose your YouTube/music tab (or Entire Screen on Windows) and make sure the "Share audio" switch at the bottom is turned ON.',
+      },
+      buffering: {
+        title: 'Why Track Mode waits 1.5 seconds',
+        body: 'SyncWave aligns clocks and pre-loads audio so every speaker starts on the exact same beat with a gentle fade-in—even across mixed Wi-Fi and mobile data.',
+      },
+      calibrate: {
+        title: 'Match speaker timing once',
+        body: 'If you hear a slight echo on this device, nudge the Speaker Delay Trim slider by 5 ms steps. Your offset is saved automatically for future rooms.',
+      },
+    };
+
+    const state = {
+      ws: null,
+      deviceId: localStorage.getItem('syncwave_device_id') || crypto.randomUUID(),
+      serverUrl: localStorage.getItem('syncwave_server_url') || DEFAULT_SERVER_URL,
+      roomCode: '',
+      snapshot: null,
+      clockOffsetMs: 0,
+      bestRttMs: null,
+      pingSamples: [],
+      audioCtx: null,
+      audioBuffer: null,
+      loadedTrackId: null,
+      sourceNode: null,
+      liveSourceNode: null,
+      delayNode: null,
+      gainNode: null,
+      pannerNode: null,
+      analyserNode: null,
+      localOffsetMs: Math.max(0, Number(localStorage.getItem('syncwave_offset_ms') || 0)),
+      pingTimer: null,
+      meterRaf: null,
+      quarantined: false,
+      dismissedTips: JSON.parse(localStorage.getItem('syncwave_dismissed_tips') || '{}'),
+      // v2.0 WebRTC live state
+      hostLiveStream: null,
+      hostPeers: new Map(), // listenerId -> RTCPeerConnection
+      listenerPeer: null,
+      silenceSeconds: 0,
+      silenceWatchdog: null,
+      drmBannerShown: false,
+    };
+    localStorage.setItem('syncwave_device_id', state.deviceId);
+
+    const $ = (id) => document.getElementById(id);
+
+    $('input-server').value = state.serverUrl;
+    $('input-name').value = localStorage.getItem('syncwave_device_name') || (navigator.platform || 'Laptop');
+    $('slider-offset').value = String(state.localOffsetMs);
+    $('offset-readout').textContent = `+${state.localOffsetMs} ms`;
+
+    const params = new URLSearchParams(location.search);
+    if (params.get('room')) $('input-room-code').value = params.get('room').toUpperCase();
+    if (params.get('server')) {
+      $('input-server').value = params.get('server');
+      state.serverUrl = params.get('server');
+    }
+
+    function showOnboarding(key) {
+      if (state.dismissedTips[key] || !ONBOARDING_BANNERS[key]) return;
+      const b = ONBOARDING_BANNERS[key];
+      const el = $('onboarding-banner');
+      el.innerHTML = `
+        <div>
+          <h4>${b.title}</h4>
+          <p>${b.body}</p>
+        </div>
+        <div class="banner-actions">
+          <button class="sm ghost" id="btn-dismiss-tip">Got it</button>
+        </div>
+      `;
+      el.classList.remove('hidden');
+      $('btn-dismiss-tip').onclick = () => {
+        state.dismissedTips[key] = true;
+        localStorage.setItem('syncwave_dismissed_tips', JSON.stringify(state.dismissedTips));
+        el.classList.add('hidden');
+      };
+    }
+
+    function showToast(text) {
+      const el = $('toast');
+      el.textContent = text;
+      el.style.display = 'block';
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.display = 'none'; }, 3000);
+    }
+
+    function showErrorBanner({ title, message, tip, actionLabel, onAction }) {
+      const el = $('error-banner');
+      el.innerHTML = `
+        <div>
+          <h4>${title}</h4>
+          <p>${message}</p>
+          ${tip ? `<div class="tip">Next time: ${tip}</div>` : ''}
+        </div>
+        <div class="banner-actions">
+          ${actionLabel ? `<button class="primary sm" id="btn-err-action">${actionLabel}</button>` : ''}
+          <button class="ghost sm" id="btn-err-close">Dismiss</button>
+        </div>
+      `;
+      el.classList.remove('hidden');
+      if (actionLabel && onAction) {
+        $('btn-err-action').onclick = () => { el.classList.add('hidden'); onAction(); };
+      }
+      $('btn-err-close').onclick = () => el.classList.add('hidden');
+    }
+
+    function clearErrorBanner() { $('error-banner').classList.add('hidden'); }
+
+    // --- Web Audio Pipeline (DelayNode -> GainNode Fade -> StereoPanner -> Analyser) ---
+    function ensureAudioContext() {
+      if (!state.audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        state.audioCtx = new AC({ latencyHint: 'interactive' });
+        state.delayNode = state.audioCtx.createDelay(1.0);
+        state.delayNode.delayTime.value = state.localOffsetMs / 1000;
+        state.gainNode = state.audioCtx.createGain();
+        state.gainNode.gain.value = 0;
+        state.pannerNode = state.audioCtx.createStereoPanner();
+        state.analyserNode = state.audioCtx.createAnalyser();
+        state.analyserNode.fftSize = 256;
+
+        state.delayNode.connect(state.gainNode);
+        state.gainNode.connect(state.pannerNode);
+        state.pannerNode.connect(state.analyserNode);
+        state.analyserNode.connect(state.audioCtx.destination);
+      }
+      if (state.audioCtx.state === 'suspended') {
+        $('autoplay-overlay').style.display = 'flex';
+      }
+      return state.audioCtx;
+    }
+
+    function applyStereoZone(zone) {
+      if (!state.pannerNode || !state.audioCtx) return;
+      const pan = zone === 'left' ? -1 : zone === 'right' ? 1 : 0;
+      state.pannerNode.pan.setTargetAtTime(pan, state.audioCtx.currentTime, 0.03);
+    }
+
+    function rampGain(targetGain, durationMs) {
+      if (!state.gainNode || !state.audioCtx) return;
+      const now = state.audioCtx.currentTime;
+      const durSec = Math.max(0.03, (durationMs || 400) / 1000);
+      state.gainNode.gain.cancelScheduledValues(now);
+      state.gainNode.gain.setValueAtTime(state.gainNode.gain.value, now);
+      state.gainNode.gain.linearRampToValueAtTime(targetGain, now + durSec);
+    }
+
+    function stopTrackSource(fadeOutMs = 500) {
+      if (!state.sourceNode || !state.audioCtx) return;
+      const src = state.sourceNode;
+      state.sourceNode = null;
+      rampGain(0, fadeOutMs);
+      setTimeout(() => { try { src.stop(); src.disconnect(); } catch {} }, Math.max(50, fadeOutMs + 40));
+      stopLiveMeter();
+    }
+
+    // --- v2.0 Stereo 48 kHz Opus SDP Munging ---
+    function enableStereoOpus(sdp) {
+      return sdp.replace(
+        /a=fmtp:(\d+) (.+)/g,
+        (match, pt, params) => {
+          if (!sdp.includes(`a=rtpmap:${pt} opus/48000`)) return match;
+          let p = params;
+          if (!p.includes('stereo=1')) p += ';stereo=1;sprop-stereo=1';
+          if (!p.includes('maxaveragebitrate')) p += ';maxaveragebitrate=128000';
+          return `a=fmtp:${pt} ${p}`;
+        }
+      );
+    }
+
+    // --- v2.0 HOST: Live System / Tab Audio Capture + WebRTC Fan-Out ---
+    async function startLiveBroadcast() {
+      showOnboarding('liveTip');
+      try {
+        const stream = await navigator.mediaDevices.getDisplayMedia({
+          video: true,
+          audio: {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false,
+          },
+          systemAudio: 'include',
+        });
+
+        // Strip video track immediately — audio-only broadcast
+        stream.getVideoTracks().forEach((t) => { t.stop(); stream.removeTrack(t); });
+
+        if (stream.getAudioTracks().length === 0) {
+          showErrorBanner({
+            title: 'Screen capture started without an audio track',
+            message: 'You need to turn ON the "Share tab audio" or "Share system audio" switch in the browser picker.',
+            tip: 'Choose a Chrome tab (like YouTube or Spotify Web) or Entire Screen on Windows and toggle Share Audio ON.',
+            actionLabel: 'Re-open Picker',
+            onAction: startLiveBroadcast,
+          });
+          return;
+        }
+
+        stopTrackSource(200);
+        state.hostLiveStream = stream;
+        state.drmBannerShown = false;
+        state.silenceSeconds = 0;
+
+        stream.getAudioTracks()[0].onended = () => stopLiveBroadcast();
+
+        // Monitor host live amplitude for 3-second DRM / Silence Watchdog
+        startHostSilenceWatchdog(stream);
+
+        $('btn-start-live').classList.add('hidden');
+        $('btn-stop-live').classList.remove('hidden');
+        $('track-title').textContent = 'Live Laptop Audio Broadcast';
+        $('track-status').textContent = $('chk-dj-mute').checked
+          ? 'On Air · Host DJ Mode (host speaker muted for zero echo)'
+          : 'On Air · Streaming 48 kHz Stereo Opus';
+
+        sendWS({
+          type: 'host_start_live',
+          hostDjMuted: $('chk-dj-mute').checked,
+          fadeInMs: Number($('input-fade-in').value || 800),
+          targetPlayoutDelayMs: 150,
+        });
+      } catch (err) {
+        if (err?.name !== 'NotAllowedError') {
+          showErrorBanner({
+            title: 'Could not start live audio capture',
+            message: 'Your browser declined or does not support system/tab audio capture.',
+            tip: 'Use Chrome or Edge on desktop, or switch to Track Link Mode.',
+            actionLabel: 'Use Track Mode',
+            onAction: () => switchHostTab('track'),
+          });
+        }
+      }
+    }
+
+    function startHostSilenceWatchdog(stream) {
+      clearInterval(state.silenceWatchdog);
+      const ctx = ensureAudioContext();
+      const src = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      src.connect(analyser);
+      const buf = new Uint8Array(analyser.frequencyBinCount);
+
+      state.silenceWatchdog = setInterval(() => {
+        if (!state.hostLiveStream) return clearInterval(state.silenceWatchdog);
+        analyser.getByteTimeDomainData(buf);
+        let maxDev = 0;
+        for (let i = 0; i < buf.length; i++) {
+          const d = Math.abs(buf[i] - 128);
+          if (d > maxDev) maxDev = d;
+        }
+        if (maxDev === 0) {
+          state.silenceSeconds += 1;
+          if (state.silenceSeconds >= 3 && !state.drmBannerShown) {
+            state.drmBannerShown = true;
+            showErrorBanner({
+              title: 'No audio signal detected for 3 seconds',
+              message: 'The selected tab/app is either paused or blocking audio sharing (DRM).',
+              tip: 'Make sure playback is unmuted in the shared tab, or use YouTube / Chrome / Track Link Mode.',
+              actionLabel: 'Switch to Track Mode',
+              onAction: () => switchHostTab('track'),
+            });
+          }
+        } else {
+          state.silenceSeconds = 0;
+        }
+      }, 1000);
+    }
+
+    function stopLiveBroadcast() {
+      clearInterval(state.silenceWatchdog);
+      if (state.hostLiveStream) {
+        state.hostLiveStream.getTracks().forEach((t) => t.stop());
+        state.hostLiveStream = null;
+      }
+      for (const pc of state.hostPeers.values()) {
+        try { pc.close(); } catch {}
+      }
+      state.hostPeers.clear();
+      $('btn-start-live').classList.remove('hidden');
+      $('btn-stop-live').classList.add('hidden');
+      $('track-status').textContent = 'Live broadcast stopped';
+      sendWS({ type: 'host_stop_live', fadeOutMs: Number($('input-fade-out').value || 600) });
+    }
+
+    async function createOfferForListener(listenerId) {
+      if (!state.hostLiveStream) return;
+      const old = state.hostPeers.get(listenerId);
+      if (old) { try { old.close(); } catch {} }
+
+      const pc = new RTCPeerConnection(ICE_CONFIG);
+      state.hostPeers.set(listenerId, pc);
+      state.hostLiveStream.getAudioTracks().forEach((t) => pc.addTrack(t, state.hostLiveStream));
+
+      pc.onicecandidate = (e) => {
+        if (e.candidate) {
+          sendWS({ type: 'rtc_ice_candidate', targetId: listenerId, candidate: e.candidate });
+        }
+      };
+
+      const offer = await pc.createOffer();
+      offer.sdp = enableStereoOpus(offer.sdp);
+      await pc.setLocalDescription(offer);
+      sendWS({ type: 'rtc_offer', targetId: listenerId, sdp: pc.localDescription });
+    }
+
+    // --- v2.0 LISTENER: Receive Live WebRTC Audio with Fade-In, DelayNode & Stereo Zones ---
+    async function handleIncomingOffer(fromId, sdp) {
+      if (state.listenerPeer) { try { state.listenerPeer.close(); } catch {} }
+      const pc = new RTCPeerConnection(ICE_CONFIG);
+      state.listenerPeer = pc;
+
+      pc.onicecandidate = (e) => {
+        if (e.candidate) sendWS({ type: 'rtc_ice_candidate', targetId: fromId, candidate: e.candidate });
+      };
+
+      pc.ontrack = (ev) => {
+        const remoteStream = ev.streams[0];
+        if (!remoteStream) return;
+        const sink = $('rtc-sink');
+        sink.srcObject = remoteStream;
+        sink.play().catch(() => {});
+
+        const ctx = ensureAudioContext();
+        if (state.liveSourceNode) { try { state.liveSourceNode.disconnect(); } catch {} }
+        const src = ctx.createMediaStreamSource(remoteStream);
+        src.connect(state.delayNode);
+        state.liveSourceNode = src;
+
+        const me = getMyDevice();
+        applyStereoZone(me?.stereoZone || 'stereo');
+        const fadeMs = state.snapshot?.playback?.fadeInMs || 800;
+        const targetVol = me?.muted || state.quarantined ? 0 : 1;
+        rampGain(targetVol, fadeMs);
+
+        $('track-title').textContent = 'Live Host Audio';
+        $('track-status').textContent = me?.muted ? 'Muted (live sync locked)' : 'Playing live in sync';
+        startLiveMeter();
+        showOnboarding('calibrate');
+      };
+
+      pc.oniceconnectionstatechange = () => {
+        if (pc.iceConnectionState === 'failed') {
+          showErrorBanner({
+            title: 'Your network blocked direct peer-to-peer audio',
+            message: 'Strict mobile carrier NAT prevented a direct WebRTC audio link.',
+            tip: 'Join the same Wi-Fi/hotspot as the host, or ask the host to switch to Track Link Mode.',
+            actionLabel: 'Retry Stream',
+            onAction: () => sendWS({ type: 'rtc_request_stream' }),
+          });
+        }
+      };
+
+      await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+      const answer = await pc.createAnswer();
+      answer.sdp = enableStereoOpus(answer.sdp);
+      await pc.setLocalDescription(answer);
+      sendWS({ type: 'rtc_answer', targetId: fromId, sdp: pc.localDescription });
+    }
+
+    function stopListenerLive(fadeOutMs = 600) {
+      rampGain(0, fadeOutMs);
+      setTimeout(() => {
+        if (state.liveSourceNode) { try { state.liveSourceNode.disconnect(); } catch {} state.liveSourceNode = null; }
+        if (state.listenerPeer) { try { state.listenerPeer.close(); } catch {} state.listenerPeer = null; }
+        stopLiveMeter();
+      }, Math.max(80, fadeOutMs + 40));
+    }
+
+    // --- v1.0 TRACK URL MODE (Fully Preserved) ---
+    async function loadAndBufferTrack(track) {
+      if (!track || !track.url || state.loadedTrackId === track.id) return;
+      showOnboarding('buffering');
+      $('track-title').textContent = track.title;
+      $('track-status').textContent = 'Pre-loading track into memory...';
+      try {
+        const ctx = ensureAudioContext();
+        const res = await fetch(track.url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const arrayBuf = await res.arrayBuffer();
+        sendWS({ type: 'telemetry', bufferedTrackId: track.id, bufferProgress: 60 });
+        state.audioBuffer = await ctx.decodeAudioData(arrayBuf);
+        state.loadedTrackId = track.id;
+        sendWS({ type: 'telemetry', bufferedTrackId: track.id, bufferProgress: 100 });
+        $('track-status').textContent = 'Ready — buffered in memory for zero-lag playback';
+        if ($('btn-play')) $('btn-play').disabled = false;
+      } catch {
+        showErrorBanner({
+          title: 'Could not load audio file',
+          message: 'The audio URL could not be downloaded or decoded (check CORS or link validity).',
+          tip: 'Use a direct MP3/WAV link hosted with CORS enabled, or use Live Host Audio mode.',
+          actionLabel: 'Retry Load',
+          onAction: () => loadAndBufferTrack(track),
+        });
+      }
+    }
+
+    function scheduleSyncedPlayback(anchorServerMs, anchorTrackMs, fadeInMs = 800) {
+      if (!state.audioBuffer) return;
+      const ctx = ensureAudioContext();
+      if (ctx.state === 'suspended') { $('autoplay-overlay').style.display = 'flex'; return; }
+
+      stopTrackSource(60);
+      const me = getMyDevice();
+      const hwLatencyMs = (ctx.outputLatency || ctx.baseLatency || 0) * 1000;
+      const nowServerMs = Date.now() + state.clockOffsetMs;
+      const delayMs = anchorServerMs - nowServerMs - hwLatencyMs;
+
+      const src = ctx.createBufferSource();
+      src.buffer = state.audioBuffer;
+      src.connect(state.delayNode);
+
+      const nowCtx = ctx.currentTime;
+      let startWhen = nowCtx;
+      let trackOffsetSec = anchorTrackMs / 1000;
+      if (delayMs >= 0) startWhen = nowCtx + delayMs / 1000;
+      else trackOffsetSec = Math.max(0, (anchorTrackMs - delayMs) / 1000);
+      if (trackOffsetSec >= state.audioBuffer.duration) return;
+
+      applyStereoZone(me?.stereoZone || 'stereo');
+      const targetVol = me?.muted || state.quarantined ? 0 : 1;
+      state.gainNode.gain.cancelScheduledValues(nowCtx);
+      state.gainNode.gain.setValueAtTime(0, startWhen);
+      state.gainNode.gain.linearRampToValueAtTime(targetVol, startWhen + Math.max(0.05, fadeInMs / 1000));
+
+      src.start(startWhen, trackOffsetSec);
+      state.sourceNode = src;
+      $('track-status').textContent = me?.muted ? 'Muted (clock staying locked)' : 'Playing in sync';
+      startLiveMeter();
+      showOnboarding('calibrate');
+    }
+
+    function playCalibrationChirp(chirpServerMs) {
+      const ctx = ensureAudioContext();
+      if (ctx.state === 'suspended') return;
+      const nowServerMs = Date.now() + state.clockOffsetMs;
+      const delaySec = Math.max(0.02, (chirpServerMs - nowServerMs) / 1000);
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, ctx.currentTime + delaySec);
+      osc.frequency.exponentialRampToValueAtTime(1760, ctx.currentTime + delaySec + 0.18);
+      g.gain.setValueAtTime(0.001, ctx.currentTime + delaySec);
+      g.gain.linearRampToValueAtTime(0.25, ctx.currentTime + delaySec + 0.03);
+      g.gain.linearRampToValueAtTime(0.001, ctx.currentTime + delaySec + 0.2);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(ctx.currentTime + delaySec);
+      osc.stop(ctx.currentTime + delaySec + 0.22);
+    }
+
+    function startLiveMeter() {
+      if (!state.analyserNode) return;
+      $('live-meter-wrap').classList.remove('hidden');
+      const buf = new Uint8Array(state.analyserNode.frequencyBinCount);
+      const tick = () => {
+        if (!state.sourceNode && !state.liveSourceNode) { stopLiveMeter(); return; }
+        state.analyserNode.getByteTimeDomainData(buf);
+        let sum = 0;
+        for (let i = 0; i < buf.length; i++) {
+          const v = (buf[i] - 128) / 128;
+          sum += v * v;
+        }
+        const rms = Math.min(1, Math.sqrt(sum / buf.length) * 3);
+        $('live-meter-fill').style.width = `${Math.round(rms * 100)}%`;
+        $('beat-dot').style.transform = $('chk-beat-pulse').checked && rms > 0.35
+          ? `scale(${1 + rms * 0.4})`
+          : 'scale(1)';
+        state.meterRaf = requestAnimationFrame(tick);
+      };
+      cancelAnimationFrame(state.meterRaf);
+      state.meterRaf = requestAnimationFrame(tick);
+    }
+
+    function stopLiveMeter() {
+      cancelAnimationFrame(state.meterRaf);
+      $('live-meter-wrap').classList.add('hidden');
+      $('live-meter-fill').style.width = '0%';
+      $('beat-dot').style.transform = 'scale(1)';
+    }
+
+    // --- CLOCK SYNC & WEBSOCKET ---
+    function sendClockPing() { sendWS({ type: 'clock_ping', t0: Date.now(), lastRttMs: state.bestRttMs }); }
+
+    function handleClockPong(msg) {
+      const t3 = Date.now();
+      const rtt = t3 - msg.t0;
+      const offset = ((msg.t1 - msg.t0) + (msg.t2 - t3)) / 2;
+      state.pingSamples.push({ rtt, offset });
+      if (state.pingSamples.length > 10) state.pingSamples.shift();
+      const best = [...state.pingSamples].sort((a, b) => a.rtt - b.rtt)[0];
+      state.bestRttMs = Math.round(best.rtt);
+      state.clockOffsetMs = best.offset;
+
+      const shouldQuarantine = rtt > 350 && state.pingSamples.slice(-3).every((s) => s.rtt > 350);
+      if (shouldQuarantine !== state.quarantined) {
+        state.quarantined = shouldQuarantine;
+        rampGain(shouldQuarantine ? 0 : (getMyDevice()?.muted ? 0 : 1), 350);
+        sendWS({ type: 'telemetry', quarantined: shouldQuarantine });
+        if (shouldQuarantine) showToast('Connection jitter high — softly muted while re-syncing');
+      }
+      renderStatusPills();
+    }
+
+    function sendWS(payload) {
+      if (state.ws && state.ws.readyState === WebSocket.OPEN) state.ws.send(JSON.stringify(payload));
+    }
+
+    function getMyDevice() { return state.snapshot?.devices?.find((d) => d.id === state.deviceId) || null; }
+
+    function switchHostTab(mode) {
+      $('tab-live').classList.toggle('active', mode === 'live');
+      $('tab-track').classList.toggle('active', mode === 'track');
+      $('panel-live-mode').classList.toggle('hidden', mode !== 'live');
+      $('panel-track-mode').classList.toggle('hidden', mode !== 'track');
+    }
+
+    function connectToRoom(roomCode, wantHost) {
+      const base = $('input-server').value.trim().replace(/\/+$/, '');
+      const name = $('input-name').value.trim() || 'Laptop';
+      if (!base) {
+        showErrorBanner({
+          title: 'Sync Server URL required',
+          message: 'Paste your Cloudflare Worker URL (wss://syncwave.swarajkhadge.workers.dev).',
+        });
+        return;
+      }
+      state.serverUrl = base;
+      state.roomCode = roomCode.toUpperCase();
+      localStorage.setItem('syncwave_server_url', base);
+      localStorage.setItem('syncwave_device_name', name);
+
+      const wsBase = base.replace(/^http:/, 'ws:').replace(/^https:/, 'wss:');
+      const qs = new URLSearchParams({
+        deviceId: state.deviceId,
+        name,
+        platform: 'web',
+        role: wantHost ? 'host' : 'listener',
+      });
+
+      clearErrorBanner();
+      const ws = new WebSocket(`${wsBase}/ws/${state.roomCode}?${qs.toString()}`);
+      state.ws = ws;
+
+      ws.onopen = () => {
+        $('view-lobby').classList.add('hidden');
+        $('view-room').classList.remove('hidden');
+        $('failover-banner').classList.add('hidden');
+        for (let i = 0; i < 6; i++) setTimeout(sendClockPing, i * 180);
+        clearInterval(state.pingTimer);
+        state.pingTimer = setInterval(sendClockPing, 5000);
+        if (wantHost) showOnboarding('created');
+      };
+
+      ws.onmessage = async (ev) => {
+        const msg = JSON.parse(ev.data);
+        switch (msg.type) {
+          case 'welcome':
+          case 'snapshot':
+            state.snapshot = msg.snapshot;
+            renderRoom();
+            if (msg.snapshot.playback?.mode === 'track' && msg.snapshot.playback?.track) {
+              loadAndBufferTrack(msg.snapshot.playback.track);
+            }
+            break;
+          case 'clock_pong':
+            handleClockPong(msg);
+            break;
+          // v2.0 WebRTC Signaling
+          case 'rtc_peer_needed':
+            await createOfferForListener(msg.listenerId);
+            break;
+          case 'rtc_offer':
+            await handleIncomingOffer(msg.fromId, msg.sdp);
+            break;
+          case 'rtc_answer': {
+            const pc = state.hostPeers.get(msg.fromId);
+            if (pc) await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+            break;
+          }
+          case 'rtc_ice_candidate': {
+            const pc = state.hostPeers.get(msg.fromId) || state.listenerPeer;
+            if (pc && msg.candidate) {
+              try { await pc.addIceCandidate(new RTCIceCandidate(msg.candidate)); } catch {}
+            }
+            break;
+          }
+          case 'live_stopped':
+            stopListenerLive(msg.fadeOutMs);
+            $('track-status').textContent = 'Live broadcast ended by host';
+            break;
+          // v1.0 Track Playback
+          case 'scheduled_play':
+            scheduleSyncedPlayback(msg.anchorServerMs, msg.anchorTrackMs, msg.fadeInMs);
+            break;
+          case 'scheduled_pause':
+            stopTrackSource(msg.fadeOutMs);
+            $('track-status').textContent = 'Paused by host';
+            break;
+          case 'calibration_chirp':
+            playCalibrationChirp(msg.chirpServerMs);
+            break;
+          case 'toast':
+            showToast(msg.message);
+            break;
+          case 'host_disconnected':
+            stopTrackSource(400);
+            stopListenerLive(400);
+            $('failover-banner').classList.remove('hidden');
+            break;
+          case 'host_transferred':
+            $('failover-banner').classList.add('hidden');
+            break;
+          case 'kicked':
+          case 'room_ended':
+            leaveRoomLocal();
+            showErrorBanner({
+              title: msg.type === 'kicked' ? 'Disconnected by host' : 'Room ended',
+              message: msg.message,
+              tip: 'Create a new room or join another 4-letter code anytime.',
+            });
+            break;
+          case 'error':
+            showErrorBanner({ title: 'Room notice', message: msg.message, tip: msg.recovery || '' });
+            break;
+        }
+      };
+
+      ws.onclose = () => clearInterval(state.pingTimer);
+      ws.onerror = () => {
+        showErrorBanner({
+          title: 'Could not reach the Sync Server',
+          message: 'Check your internet connection or verify your Sync Server URL.',
+          tip: 'Ensure the URL starts with wss:// and has no trailing /health.',
+          actionLabel: 'Retry',
+          onAction: () => connectToRoom(state.roomCode, wantHost),
+        });
+      };
+    }
+
+    function leaveRoomLocal() {
+      if (state.hostLiveStream) stopLiveBroadcast();
+      stopTrackSource(300);
+      stopListenerLive(300);
+      clearInterval(state.pingTimer);
+      if (state.ws) { try { state.ws.close(); } catch {} state.ws = null; }
+      state.snapshot = null;
+      state.loadedTrackId = null;
+      state.audioBuffer = null;
+      state.bestRttMs = null;
+      $('view-room').classList.add('hidden');
+      $('view-lobby').classList.remove('hidden');
+      $('failover-banner').classList.add('hidden');
+      renderStatusPills();
+    }
+
+    function renderStatusPills() {
+      const wrap = $('status-pills');
+      const pills = [];
+      const me = getMyDevice();
+      if (state.snapshot) {
+        pills.push(`<span class="pill live">ROOM ${state.snapshot.roomCode}</span>`);
+        if (state.snapshot.playback?.live?.active) pills.push(`<span class="pill onair">ON AIR</span>`);
+        if (me) pills.push(`<span class="pill ${me.role === 'host' ? 'host' : ''}">${me.role.toUpperCase()}</span>`);
+        if (state.bestRttMs !== null) pills.push(`<span class="pill">${state.bestRttMs} ms RTT</span>`);
+        if (state.quarantined) pills.push(`<span class="pill warn">RE-SYNCING</span>`);
+      }
+      pills.push('<button class="ghost sm" id="btn-reset-tips" title="Show first-time tips again">?</button>');
+      wrap.innerHTML = pills.join('');
+      $('btn-reset-tips').onclick = () => {
+        state.dismissedTips = {};
+        localStorage.removeItem('syncwave_dismissed_tips');
+        showOnboarding(state.snapshot ? 'liveTip' : 'lobby');
+      };
+    }
+
+    function renderRoom() {
+      if (!state.snapshot) return;
+      const snap = state.snapshot;
+      const me = getMyDevice();
+      const isHost = me?.role === 'host';
+
+      renderStatusPills();
+      $('room-title').textContent = `Room ${snap.roomCode}`;
+      $('device-count').textContent = `${snap.devices.length} connected`;
+      $('host-controls').classList.toggle('hidden', !isHost);
+      $('listener-controls').classList.toggle('hidden', isHost);
+
+      if ($('btn-pause')) $('btn-pause').disabled = snap.playback.status !== 'playing';
+      if ($('btn-lock-room')) $('btn-lock-room').textContent = snap.locked ? 'Unlock Room' : 'Lock Room';
+
+      if (me && (state.sourceNode || state.liveSourceNode)) {
+        applyStereoZone(me.stereoZone);
+        rampGain(me.muted || state.quarantined ? 0 : 1, 300);
+      }
+
+      const list = $('device-list');
+      list.innerHTML = '';
+      for (const d of snap.devices) {
+        const muteTimerText = d.muted && d.mutedUntil
+          ? `Muted (${Math.max(1, Math.ceil((d.mutedUntil - Date.now()) / 60000))}m left)`
+          : d.muted ? 'Muted' : '';
+        const metaParts = [d.platform.toUpperCase(), d.stereoZone.toUpperCase()];
+        if (d.rttMs !== null) metaParts.push(`${d.rttMs} ms`);
+        if (d.isRelayNode) metaParts.push('RELAY');
+        if (muteTimerText) metaParts.push(muteTimerText);
+        if (d.quarantined) metaParts.push('RE-SYNCING');
+
+        const row = document.createElement('div');
+        row.className = 'device-row';
+        row.innerHTML = `
+          <div class="device-head">
+            <strong>${d.name}${d.id === state.deviceId ? ' (You)' : ''} ${d.role === 'host' ? '· Host' : ''}</strong>
+            <span class="device-meta">${metaParts.join(' · ')}</span>
+          </div>
+        `;
+
+        if (isHost) {
+          const actions = document.createElement('div');
+          actions.className = 'row';
+
+          const zoneSel = document.createElement('select');
+          zoneSel.style.width = 'auto';
+          zoneSel.style.padding = '4px 8px';
+          zoneSel.style.fontSize = '12px';
+          ['stereo', 'left', 'right', 'mono'].forEach((z) => {
+            const opt = document.createElement('option');
+            opt.value = z;
+            opt.textContent = z.charAt(0).toUpperCase() + z.slice(1);
+            if (d.stereoZone === z) opt.selected = true;
+            zoneSel.appendChild(opt);
+          });
+          zoneSel.onchange = () => sendWS({ type: 'host_set_stereo_zone', targetId: d.id, zone: zoneSel.value });
+          actions.appendChild(zoneSel);
+
+          const btnMute = document.createElement('button');
+          btnMute.className = 'sm';
+          btnMute.textContent = d.muted ? 'Unmute' : 'Mute';
+          btnMute.onclick = () => sendWS({ type: 'host_mute_device', targetId: d.id, muted: !d.muted });
+          actions.appendChild(btnMute);
+
+          if (!d.muted) {
+            const btnTimed = document.createElement('button');
+            btnTimed.className = 'sm ghost';
+            btnTimed.textContent = 'Mute 5m';
+            btnTimed.onclick = () => sendWS({ type: 'host_mute_device', targetId: d.id, muted: true, durationMs: 5 * 60 * 1000 });
+            actions.appendChild(btnTimed);
+          }
+
+          if (d.id !== state.deviceId) {
+            const btnHost = document.createElement('button');
+            btnHost.className = 'sm';
+            btnHost.textContent = 'Make Host';
+            btnHost.onclick = () => {
+              if (confirm(`Transfer Host control to ${d.name}?`)) {
+                sendWS({ type: 'host_transfer', targetId: d.id });
+              }
+            };
+            actions.appendChild(btnHost);
+
+            const btnKick = document.createElement('button');
+            btnKick.className = 'sm danger';
+            btnKick.textContent = 'Disconnect';
+            btnKick.onclick = () => sendWS({ type: 'host_disconnect_device', targetId: d.id, blockRejoin: false });
+            actions.appendChild(btnKick);
+          }
+          row.appendChild(actions);
+        }
+        list.appendChild(row);
+      }
+
+      const sugWrap = $('suggestions-wrap');
+      const sugList = $('suggestions-list');
+      if (isHost && snap.guestSuggestions.length > 0) {
+        sugWrap.classList.remove('hidden');
+        sugList.innerHTML = '';
+        for (const s of snap.guestSuggestions) {
+          const item = document.createElement('div');
+          item.className = 'device-row';
+          item.innerHTML = `<div><strong>${s.title}</strong> <span class="device-meta">by ${s.addedBy}</span></div>`;
+          const act = document.createElement('div');
+          act.className = 'row';
+          const ok = document.createElement('button');
+          ok.className = 'sm primary';
+          ok.textContent = 'Load Now';
+          ok.onclick = () => {
+            switchHostTab('track');
+            sendWS({ type: 'host_load_track', track: s });
+            sendWS({ type: 'host_dismiss_suggestion', trackId: s.id });
+          };
+          const skip = document.createElement('button');
+          skip.className = 'sm ghost';
+          skip.textContent = 'Skip';
+          skip.onclick = () => sendWS({ type: 'host_dismiss_suggestion', trackId: s.id });
+          act.append(ok, skip);
+          item.appendChild(act);
+          sugList.appendChild(item);
+        }
+      } else {
+        sugWrap.classList.add('hidden');
+      }
+    }
+
+    // --- UI BINDINGS ---
+    $('tab-live').onclick = () => switchHostTab('live');
+    $('tab-track').onclick = () => switchHostTab('track');
+    $('btn-start-live').onclick = startLiveBroadcast;
+    $('btn-stop-live').onclick = stopLiveBroadcast;
+    $('chk-dj-mute').onchange = () => sendWS({ type: 'host_set_dj_mute', muted: $('chk-dj-mute').checked });
+
+    $('btn-create-room').onclick = async () => {
+      ensureAudioContext();
+      const base = $('input-server').value.trim().replace(/\/+$/, '');
+      if (!base) return connectToRoom('', true);
+      try {
+        const httpBase = base.replace(/^ws:/, 'http:').replace(/^wss:/, 'https:');
+        const res = await fetch(`${httpBase}/api/rooms`, { method: 'POST' });
+        const data = await res.json();
+        connectToRoom(data.roomCode, true);
+      } catch {
+        const code = Math.random().toString(36).substring(2, 6).toUpperCase();
+        connectToRoom(code, true);
+      }
+    };
+
+    $('btn-join-room').onclick = () => {
+      ensureAudioContext();
+      const code = $('input-room-code').value.trim().toUpperCase();
+      if (code.length < 4) {
+        showErrorBanner({ title: 'Enter a valid room code', message: 'Ask the host for the 4-letter code shown at the top of their screen.' });
+        return;
+      }
+      connectToRoom(code, false);
+    };
+
+    $('btn-load-url').onclick = () => {
+      const url = $('input-track-url').value.trim();
+      if (!url) return;
+      const title = decodeURIComponent(url.split('/').pop() || 'Audio Track').slice(0, 60);
+      sendWS({
+        type: 'host_load_track',
+        track: { id: crypto.randomUUID(), title, url },
+        fadeInMs: Number($('input-fade-in').value || 800),
+        fadeOutMs: Number($('input-fade-out').value || 600),
+      });
+    };
+
+    $('btn-play').onclick = () => sendWS({ type: 'host_play', leadMs: 1500, fadeInMs: Number($('input-fade-in').value || 800) });
+    $('btn-pause').onclick = () => sendWS({ type: 'host_pause', fadeOutMs: Number($('input-fade-out').value || 600) });
+    $('btn-chirp').onclick = () => sendWS({ type: 'host_trigger_chirp' });
+    $('btn-lock-room').onclick = () => sendWS({ type: 'host_lock_room', locked: !state.snapshot?.locked });
+    $('btn-claim-host').onclick = () => sendWS({ type: 'claim_host' });
+
+    $('btn-self-mute').onclick = () => {
+      const me = getMyDevice();
+      sendWS({ type: 'set_self_mute', muted: !me?.muted, reason: 'self' });
+    };
+    $('btn-self-mute-5m').onclick = () => {
+      sendWS({ type: 'set_self_mute', muted: true, reason: 'self', durationMs: 5 * 60 * 1000 });
+      showToast('Muted your speaker for 5 minutes');
+    };
+
+    $('btn-suggest-track').onclick = () => {
+      const title = $('input-suggest-title').value.trim();
+      const url = $('input-suggest-url').value.trim();
+      if (!title || !url) return;
+      sendWS({ type: 'suggest_track', track: { title, url } });
+      $('input-suggest-title').value = '';
+      $('input-suggest-url').value = '';
+      showToast('Sent suggestion to host');
+    };
+
+    $('slider-offset').oninput = (e) => {
+      state.localOffsetMs = Number(e.target.value);
+      localStorage.setItem('syncwave_offset_ms', String(state.localOffsetMs));
+      $('offset-readout').textContent = `+${state.localOffsetMs} ms`;
+      if (state.delayNode && state.audioCtx) {
+        state.delayNode.delayTime.setTargetAtTime(state.localOffsetMs / 1000, state.audioCtx.currentTime, 0.02);
+      }
+      sendWS({ type: 'telemetry', offsetMs: state.localOffsetMs });
+    };
+
+    $('btn-copy-link').onclick = async () => {
+      const joinUrl = `${location.origin}${location.pathname}?room=${state.roomCode}&server=${encodeURIComponent(state.serverUrl)}`;
+      await navigator.clipboard.writeText(joinUrl);
+      showToast('Join link copied — paste into WhatsApp, Telegram, or laptop browser');
+    };
+
+    $('btn-unlock-audio').onclick = async () => {
+      const ctx = ensureAudioContext();
+      await ctx.resume();
+      $('autoplay-overlay').style.display = 'none';
+      if (state.snapshot?.playback?.mode === 'track' && state.snapshot?.playback?.status === 'playing') {
+        scheduleSyncedPlayback(
+          state.snapshot.playback.anchorServerMs,
+          state.snapshot.playback.anchorTrackMs,
+          state.snapshot.playback.fadeInMs
+        );
+      } else if (state.snapshot?.playback?.live?.active) {
+        sendWS({ type: 'rtc_request_stream' });
+      }
+    };
+
+    $('btn-pocket-mode').onclick = () => { $('pocket-overlay').style.display = 'flex'; };
+    $('btn-exit-pocket').onclick = () => { $('pocket-overlay').style.display = 'none'; };
+
+    $('btn-leave-room').onclick = () => {
+      const me = getMyDevice();
+      if (me?.role === 'host' && (state.snapshot?.devices?.length || 0) > 1) {
+        if (confirm('End room for everyone? Click Cancel to leave and let another device claim host.')) {
+          sendWS({ type: 'host_end_room' });
+        }
+      }
+      leaveRoomLocal();
+    };
+
+    window.addEventListener('online', () => {
+      if (state.roomCode) {
+        showToast('Network reconnected — re-locking clock');
+        sendClockPing();
+      }
+    });
+
+    showOnboarding('lobby');
+  </script>
+</body>
+</html>

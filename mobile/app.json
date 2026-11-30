@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "SyncWave",
+    "slug": "syncwave-audio",
+    "version": "2.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0B1120"
+    },
+    "plugins": [
+      "@config-plugins/react-native-webrtc",
+      "./plugins/withAndroidAudioCapture"
+    ],
+    "android": {
+      "package": "com.syncwave.audio",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0B1120"
+      },
+      "permissions": [
+        "INTERNET",
+        "WAKE_LOCK",
+        "RECORD_AUDIO",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_MEDIA_PROJECTION"
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "com.syncwave.audio",
+      "supportsTablet": true,
+      "infoPlist": {
+        "UIBackgroundModes": ["audio"],
+        "NSMicrophoneUsageDescription": "Used briefly (0.2s) for optional acoustic speaker alignment."
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}

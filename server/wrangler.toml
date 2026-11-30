@@ -1,0 +1,12 @@
+name = "syncwave"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+[durable_objects]
+bindings = [
+  { name = "SYNC_ROOM", class_name = "SyncRoomDO" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SyncRoomDO"]
