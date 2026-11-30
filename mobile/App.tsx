@@ -127,7 +127,7 @@ function enableStereoOpus(sdp: string): string {
 
 export default function App() {
   const [serverUrl, setServerUrl] = useState(DEFAULT_SERVER_URL);
-  const [webAppUrl, setWebAppUrl] = useState('https://your-syncwave-web.netlify.app');
+  const [webAppUrl, setWebAppUrl] = useState('https://easysyncwave.netlify.app/');
   const [deviceName, setDeviceName] = useState(Platform.OS === 'ios' ? 'iPhone' : 'Android Phone');
   const [roomCodeInput, setRoomCodeInput] = useState('');
   const [trackUrlInput, setTrackUrlInput] = useState('');
